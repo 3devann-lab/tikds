@@ -14,7 +14,6 @@ extern bool var_hw_decoder_enabled;
 extern bool var_old3ds_notice_shown;
 extern bool var_wifi_enabled;
 extern bool var_show_fps;
-extern bool var_video_show_debug_info;
 extern bool var_video_linear_filter;
 extern double var_forward_buffer_ratio;
 extern u8 var_wifi_state;

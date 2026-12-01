@@ -14,7 +14,6 @@ bool var_hw_decoder_enabled = true;
 bool var_old3ds_notice_shown = false;
 bool var_wifi_enabled = false;
 bool var_show_fps = false;
-bool var_video_show_debug_info = false;
 bool var_video_linear_filter = true;
 double var_forward_buffer_ratio = 0.8;
 u8 var_wifi_state = 0;
