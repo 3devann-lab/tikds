@@ -1,8 +1,15 @@
-# Plan (draft, waiting for approval)
+# Plan
 
 See `ARCHITECTURE_NOTES.md` for the findings behind this plan.
 
-## Blockers to decide first
+## Decisions (2026-12-01)
+
+* Feed: built from the logged-out For You page (`/foryou` scrape, shuffle,
+  dedupe, reload for more). No request signing. Details to confirm before step 5.
+* Old 3DS stays supported, with a one-time "slow on Old 3DS" notice.
+* Upstream imported as a single snapshot commit.
+
+## Blockers found in step 1
 
 1. **No unsigned random feed.** The logged-out paging feed
    (`/api/recommend/item_list/`) returns nothing without X-Bogus/X-Gnarly
@@ -20,11 +27,11 @@ See `ARCHITECTURE_NOTES.md` for the findings behind this plan.
 
 ## Steps (as in the brief, adjusted)
 
-1. Architecture notes + this plan. *(done; waiting for approval)*
+1. Architecture notes + this plan. *(done)*
 2. Rebrand (`ShortTube3DS`, new unique ID and product code), `ui/theme.hpp`,
    `tools/make_assets.py` → icon/banner/wav, trimmed `app.rsf`, the
    pthread link fix, and CI (`build.yml`) building `.3dsx`/`.cia` with
-   pinned makerom/bannertool. CI must be green before going on.
+   pinned makerom/bannertool. CI must be green before going on. *(done, waiting on first CI run)*
 3. `source/network/dns_resolver.{hpp,cpp}` (UDP 8.8.8.8/8.8.4.4, DoH
    option, TTL cache) with a host-testable core, wired into curl through
    `CURLOPT_RESOLVE`. Turn on cert verification with a bundled CA file.
