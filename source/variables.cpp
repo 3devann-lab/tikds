@@ -1,4 +1,4 @@
-#include "headers.hpp"
+﻿#include "headers.hpp"
 
 bool var_connect_test_succes = false;
 bool var_need_reflesh = true;
@@ -6,6 +6,13 @@ bool var_allow_send_app_info = false;
 bool var_night_mode = true;
 bool var_eco_mode = true;
 bool var_debug_mode = false;
+int var_dns_mode = 0;
+std::string var_dns_custom_ip;
+bool var_debug_logging = false;
+int var_rotated_mode = 0;
+bool var_captions_overlay = true;
+bool var_hw_decoder_enabled = true;
+bool var_old3ds_notice_shown = false;
 bool var_flash_mode = false;
 bool var_wifi_enabled = false;
 bool var_history_enabled = true;

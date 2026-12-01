@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 extern bool var_connect_test_succes;
 extern bool var_need_reflesh;
@@ -6,6 +6,13 @@ extern bool var_allow_send_app_info;
 extern bool var_night_mode;
 extern bool var_eco_mode;
 extern bool var_debug_mode;
+extern int var_dns_mode; // dns::Mode
+extern std::string var_dns_custom_ip;
+extern bool var_debug_logging;
+extern int var_rotated_mode; // 0 off, 1 rotate left, 2 rotate right
+extern bool var_captions_overlay;
+extern bool var_hw_decoder_enabled;
+extern bool var_old3ds_notice_shown;
 extern bool var_flash_mode;
 extern bool var_wifi_enabled;
 extern bool var_history_enabled;

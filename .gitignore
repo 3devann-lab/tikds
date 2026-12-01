@@ -10,3 +10,4 @@
 *.s
 *.dmp
 .ci-tools/
+tests/run_tests

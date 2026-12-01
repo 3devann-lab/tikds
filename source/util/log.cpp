@@ -16,6 +16,13 @@ void Logger::log(LogLevel level, const std::string &str) {
 	logs.push_back({acc_time, level, std::string(time_str) + " " + str.substr(0, 120)});
 	if (logs.size() > MAX_BUFFERED_LINES) logs.pop_front(), draw_offset_y--;
 	if (draw_enabled) var_need_reflesh = true;
+	if (var_debug_logging) { // only written to the SD card when the user turns it on
+		FILE *fp = fopen((DEF_MAIN_DIR + "debug.log").c_str(), "a");
+		if (fp) {
+			fprintf(fp, "%s %s\n", time_str, str.c_str());
+			fclose(fp);
+		}
+	}
 	content_lock.unlock();
 }
 void Logger::update(Hid_info key) {

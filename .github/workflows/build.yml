@@ -16,6 +16,14 @@ env:
   BANNERTOOL_SHA256: 69768596f836acb3e3aeaa66e47c6ba560dde813c6dfcd33c8afc25fe29b7524
 
 jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run parser and DNS unit tests
+        run: make -C tests CXX=g++
+
   build:
     runs-on: ubuntu-24.04
     container: devkitpro/devkitarm:20260610@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5
@@ -66,7 +74,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: build
+    needs: [host-tests, build]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:

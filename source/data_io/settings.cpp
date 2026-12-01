@@ -2,6 +2,7 @@
 #include "settings.hpp"
 #include "youtube_parser/parser.hpp"
 #include "scenes/video_player.hpp"
+#include "network_decoder/network_io.hpp"
 
 #define SETTINGS_FILE_PATH (DEF_MAIN_DIR + "settings.txt")
 
@@ -52,6 +53,14 @@ void load_settings() {
 	var_dpad_scroll_speed0 = std::max(1.0, std::min(12.0, load_double("dpad_scroll_speed0", 6.0)));
 	var_dpad_scroll_speed1 = std::max(var_dpad_scroll_speed0, std::min(12.0, load_double("dpad_scroll_speed1", 9.0)));
 	var_dpad_scroll_speed1_threashold = std::max(0.3, std::min(5.0, load_double("dpad_scroll_speed1_threashold", 2.0)));
+	var_dns_mode = std::min(2, std::max(0, load_int("dns_mode", 0)));
+	var_dns_custom_ip = load_string("dns_custom_ip", "");
+	var_debug_logging = load_int("debug_logging", 0);
+	var_rotated_mode = std::min(2, std::max(0, load_int("rotated_mode", 0)));
+	var_captions_overlay = load_int("captions_overlay", 1);
+	var_hw_decoder_enabled = load_int("hw_decoder", 1);
+	var_old3ds_notice_shown = load_int("old3ds_notice_shown", 0);
+	network_apply_dns_settings();
 	
 	Util_cset_set_wifi_state(true);
 	Util_cset_set_screen_brightness(true, true, var_lcd_brightness);
@@ -88,6 +97,13 @@ void save_settings() {
 	add_double("dpad_scroll_speed0", var_dpad_scroll_speed0);
 	add_double("dpad_scroll_speed1", var_dpad_scroll_speed1);
 	add_double("dpad_scroll_speed1_threashold", var_dpad_scroll_speed1_threashold);
+	add_int("dns_mode", var_dns_mode);
+	add_str("dns_custom_ip", var_dns_custom_ip);
+	add_int("debug_logging", var_debug_logging);
+	add_int("rotated_mode", var_rotated_mode);
+	add_int("captions_overlay", var_captions_overlay);
+	add_int("hw_decoder", var_hw_decoder_enabled);
+	add_int("old3ds_notice_shown", var_old3ds_notice_shown);
 	
 	Result_with_string result = Path(SETTINGS_FILE_PATH).write_file((u8 *) data.c_str(), data.size());
 	logger.info("settings/save", "write_file()..." + result.string + result.error_description, result.code);
