@@ -76,11 +76,15 @@ nothing works, the app shows *"Feed unavailable, try updating the app"*.
 
 ### CIA (installs to the HOME Menu, needs custom firmware such as Luma3DS)
 
-1. On the [Releases](https://github.com/3devann-lab/tikds/releases) page,
-   open the latest release.
-2. In **FBI**, choose *Remote Install → Scan QR Code* and scan the
-   `ShortTube3DS-cia-qr.png` attached to the release. You can also copy
-   `ShortTube3DS.cia` to the SD card and install it from FBI's file browser.
+In **FBI**, choose *Remote Install → Scan QR Code* and scan this code. It
+always installs the latest release:
+
+![QR code: latest ShortTube3DS.cia](docs/install-qr.png)
+
+You can also download `ShortTube3DS.cia` from the
+[Releases](https://github.com/3devann-lab/tikds/releases) page (each
+release also has its own QR code attached), copy it to the SD card, and
+install it from FBI's file browser.
 
 ### 3DSX (Homebrew Launcher)
 
@@ -169,9 +173,13 @@ Other helper scripts:
 * `tools/sanitize_fixture.py`: turns a saved page into a test fixture with
   all personal data removed.
 
-GitHub Actions builds both files on every push and pull request. Pushing a
-`v*` tag publishes a release with the `.cia`, the `.3dsx` and a QR code for
-FBI.
+GitHub Actions builds both files on every push and pull request. When a push
+to `main` carries an app version (`DEF_CURRENT_APP_VER` in
+`source/definitions.hpp`) that has no release yet, it publishes release
+`v<version>` with the `.cia`, the `.3dsx` and a QR code for FBI. To ship a new
+version, bump that number (and `APP_VER` in the `Makefile`) and merge. Pushing
+a `v*` tag yourself also publishes that tag. `tools/make_qr.sh` regenerates
+the README QR code.
 
 ## Credits
 
