@@ -248,6 +248,9 @@ ParsedResponse parse_response(const uint8_t *data, size_t len, uint16_t expected
 	return res;
 }
 
+constexpr uint32_t Cache::MIN_TTL;
+constexpr uint32_t Cache::MAX_TTL;
+
 void Cache::put(const std::string &name, const std::vector<uint32_t> &addrs, uint32_t ttl, uint64_t now_sec) {
 	if (addrs.empty()) return;
 	if (entries.size() >= MAX_ENTRIES && !entries.count(name)) {
