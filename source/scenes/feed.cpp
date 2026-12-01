@@ -536,7 +536,7 @@ static void convert_thread(void *) {
 /* ---------------- drawing ---------------- */
 
 static void draw_rect(float x, float y, float w, float h, u32 color) {
-	C2D_DrawRectSolid(x, y, 0.5f, w, h, color);
+	C2D_DrawRectSolid(x, y, 0.0f, w, h, color); // same depth as text, so drawing order decides
 }
 
 static void draw_spinner(float cx, float cy, float radius, u32 color) {
@@ -544,17 +544,17 @@ static void draw_spinner(float cx, float cy, float radius, u32 color) {
 		double angle = i * M_PI / 4;
 		int phase = (i + frame_counter / 4) % 8;
 		u8 alpha = 40 + phase * 26;
-		C2D_DrawCircleSolid(cx + radius * cos(angle), cy + radius * sin(angle), 0.5f, radius * 0.22f, theme::with_alpha(color, alpha));
+		C2D_DrawCircleSolid(cx + radius * cos(angle), cy + radius * sin(angle), 0.0f, radius * 0.22f, theme::with_alpha(color, alpha));
 	}
 }
 
 static void draw_gear(float cx, float cy, u32 color, u32 hole) {
 	for (int i = 0; i < 8; i++) {
 		double angle = i * M_PI / 4;
-		C2D_DrawCircleSolid(cx + 7 * cos(angle), cy + 7 * sin(angle), 0.5f, 2.2f, color);
+		C2D_DrawCircleSolid(cx + 7 * cos(angle), cy + 7 * sin(angle), 0.0f, 2.2f, color);
 	}
-	C2D_DrawCircleSolid(cx, cy, 0.5f, 6.5f, color);
-	C2D_DrawCircleSolid(cx, cy, 0.5f, 2.6f, hole);
+	C2D_DrawCircleSolid(cx, cy, 0.0f, 6.5f, color);
+	C2D_DrawCircleSolid(cx, cy, 0.0f, 2.6f, hole);
 }
 
 // draws the video into a portrait box, rotated when requested
@@ -582,7 +582,7 @@ static void draw_video_texture() {
 		double vx = 120, vy = top + (part_start[part] + part_rows[part] / 2.0) * zoom;
 		double sx = var_rotated_mode == 1 ? vy : 400 - vy;
 		double sy = var_rotated_mode == 1 ? 240 - vx : vx;
-		C2D_DrawImageAtRotated(vid_image[head][part].c2d, sx, sy, 0.5f, angle, NULL, zoom, zoom);
+		C2D_DrawImageAtRotated(vid_image[head][part].c2d, sx, sy, 0.0f, angle, NULL, zoom, zoom);
 	}
 }
 
@@ -642,7 +642,7 @@ static void draw_top_screen() {
 
 	if (play_state == PlayState::LOADING || (!has_item && fetching)) draw_spinner(200, 120, 18, p.accent);
 	if (paused && show_video) {
-		C2D_DrawTriangle(188, 104, 0xD0FFFFFF, 188, 136, 0xD0FFFFFF, 216, 120, 0xD0FFFFFF, 0.5f);
+		C2D_DrawTriangle(188, 104, 0xD0FFFFFF, 188, 136, 0xD0FFFFFF, 216, 120, 0xD0FFFFFF, 0.0f);
 	}
 	if (!show_video || paused) Draw_top_ui();
 	logger.draw();
