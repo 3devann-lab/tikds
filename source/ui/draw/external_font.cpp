@@ -308,7 +308,8 @@ namespace ExtFont {
 	volatile bool font_block_requested_state[FONT_BLOCK_NUM];
 	bool system_font_loaded[SYSTEM_FONT_NUM];
 	volatile bool system_font_requested_state[SYSTEM_FONT_NUM];
-	
+	bool system_font_failed[SYSTEM_FONT_NUM];
+
 	Thread loader_thread;
 	volatile bool loader_thread_should_be_running = false;
 };
@@ -332,11 +333,14 @@ static void loader_thread_func(void *) {
 		for (int i = 0; i < SYSTEM_FONT_NUM; i++) if (system_font_loaded[i] != system_font_requested_state[i]) {
 			if (system_font_requested_state[i]) { // load
 				if (i == var_system_region) system_font_loaded[i] = true; // already loaded
-				else {
+				else if (!system_font_failed[i]) {
 					auto result = Draw_load_system_font(i);
-					if (result.code != 0) logger.error(DEF_EXTFONT_LOAD_FONT_THREAD_STR, "Failed to load system font #" + std::to_string(i) + " : " +
-						result.string + result.error_description, result.code);
-					else system_font_loaded[i] = true;
+					if (result.code != 0) {
+						// a missing font archive won't appear later, so don't retry
+						system_font_failed[i] = true;
+						logger.error(DEF_EXTFONT_LOAD_FONT_THREAD_STR, "Failed to load system font #" + std::to_string(i) + " : " +
+							result.string + result.error_description, result.code);
+					} else system_font_loaded[i] = true;
 				}
 			} else { // unload
 				if (i != var_system_region) {
