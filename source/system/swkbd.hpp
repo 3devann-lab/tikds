@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 Result_with_string Util_swkbd_set_dic_word(std::string first_spell[], std::string full_spell[], int num_of_word);
 
@@ -7,5 +7,7 @@ void Util_swkbd_init(SwkbdType type, SwkbdValidInput valid_type, int num_of_butt
 void Util_swkbd_set_password_mode(SwkbdPasswordMode password_mode);
 
 void Util_swkbd_set_feature(u32 feature);
+
+void Util_swkbd_set_numpad_keys(int left, int right);
 
 std::string Util_swkbd_launch(int max_length, std::string* out_data);

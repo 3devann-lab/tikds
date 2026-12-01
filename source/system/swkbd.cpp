@@ -1,4 +1,4 @@
-#include "headers.hpp"
+﻿#include "headers.hpp"
 
 std::string swkbd_hint_text;
 std::string swkbd_init_text;
@@ -46,6 +46,11 @@ void Util_swkbd_set_password_mode(SwkbdPasswordMode password_mode)
 void Util_swkbd_set_feature(u32 feature)
 {
 	swkbdSetFeatures(&swkbd, feature);
+}
+
+void Util_swkbd_set_numpad_keys(int left, int right)
+{
+	swkbdSetNumpadKeys(&swkbd, left, right);
 }
 
 std::string Util_swkbd_launch(int max_length, std::string* out_data)

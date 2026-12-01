@@ -1,4 +1,4 @@
-#include "headers.hpp"
+﻿#include "headers.hpp"
 #include "network_downloader.hpp"
 #include "network_io.hpp"
 
@@ -116,18 +116,6 @@ static void confirm_thread_network_session_list_inited() {
 	}
 }
 
-static std::string remove_url_parameter(const std::string &url, const std::string &param) {
-	std::string res;
-	for (size_t i = 0; i < url.size(); ) {
-		if (url[i] == '&' || url[i] == '?') {
-			if (url.substr(i + 1, param.size() + 1) == param + "=") {
-				i = std::find(url.begin() + i + 1, url.end(), '&') - url.begin();
-			} else res.push_back(url[i++]);
-		} else res.push_back(url[i++]);
-	}
-	return res;
-}
-
 #define LOG_THREAD_STR "net/dl"
 void NetworkStreamDownloader::downloader_thread() {
 	while (!thread_exit_reqeusted) {
@@ -153,9 +141,8 @@ void NetworkStreamDownloader::downloader_thread() {
 				cur_stream_index = i;
 				break;
 			}
-			if (streams[i]->whole_download) continue; // its entire content should already be downloaded
-			
 			int forward_buffer_block_num = std::max<int>(2, (MAX_CACHE_BLOCKS - 1) * var_forward_buffer_ratio); // block #0 is always kept
+			if (streams[i]->max_blocks_ahead) forward_buffer_block_num = std::min<int>(forward_buffer_block_num, streams[i]->max_blocks_ahead);
 			u64 read_head_block = read_heads[i] / BLOCK_SIZE;
 			u64 first_not_downloaded_block = read_head_block;
 			while (first_not_downloaded_block < streams[i]->block_num && streams[i]->downloaded_data.count(first_not_downloaded_block)) {
@@ -183,56 +170,7 @@ void NetworkStreamDownloader::downloader_thread() {
 		streams_lock.unlock();
 		
 		confirm_thread_network_session_list_inited();
-		// whole download
-		if (cur_stream->whole_download) {
-			auto &session_list = cur_stream->session_list ? *cur_stream->session_list : thread_network_session_list;
-			auto result = session_list.perform(HttpRequest::GET(cur_stream->url, {}));
-			if (result.redirected_url != "") cur_stream->url = result.redirected_url;
-			
-			if (!result.fail && result.status_code_is_success() && result.data.size()) {
-				{ // acquire necessary headers
-					char *end;
-					auto value = result.get_header("x-head-seqnum");
-					cur_stream->seq_head = strtoll(value.c_str(), &end, 10);
-					if (*end || !value.size()) {
-						logger.error("net/dl", "failed to acquire x-head-seqnum");
-						cur_stream->seq_head = -1;
-						cur_stream->error = true;
-					}
-					value = result.get_header("x-sequence-num");
-					cur_stream->seq_id = strtoll(value.c_str(), &end, 10);
-					if (*end || !value.size()) {
-						logger.error("net/dl", "failed to acquire x-sequence-num");
-						cur_stream->seq_id = -1;
-						cur_stream->error = true;
-					}
-				}
-				if (!cur_stream->error) {
-					cur_stream->len = result.data.size();
-					cur_stream->block_num = (cur_stream->len + BLOCK_SIZE - 1) / BLOCK_SIZE;
-					for (size_t i = 0; i < result.data.size(); i += BLOCK_SIZE) {
-						size_t left = i;
-						size_t right = std::min<size_t>(i + BLOCK_SIZE, result.data.size());
-						cur_stream->set_data(i / BLOCK_SIZE, std::vector<u8>(result.data.begin() + left, result.data.begin() + right));
-					}
-					cur_stream->ready = true;
-				}
-			} else {
-				logger.error("net/dl", "failed accessing : " + result.error);
-				cur_stream->error = true;
-				switch (result.status_code) {
-					// these codes are returned when trying to read beyond the end of the livestream
-					case HTTP_STATUS_CODE_NO_CONTENT :
-					case HTTP_STATUS_CODE_NOT_FOUND :
-						cur_stream->livestream_eof = true;
-						break;
-					// this code is returned when trying to read an ended livestream without archive
-					case HTTP_STATUS_CODE_FORBIDDEN :
-						cur_stream->livestream_private = true;
-						break;
-				}
-			}
-		} else {
+		{
 			u64 block_reading = read_heads[cur_stream_index] / BLOCK_SIZE;
 			if (cur_stream->ready) {
 				while (block_reading < cur_stream->block_num && cur_stream->downloaded_data.count(block_reading)) block_reading++;
@@ -249,11 +187,10 @@ void NetworkStreamDownloader::downloader_thread() {
 			u64 expected_len = end - start;
 			
 			auto &session_list = cur_stream->session_list ? *cur_stream->session_list : thread_network_session_list;
-			// length not sure -> use Range header to get the size (slower)
-			auto result = cur_stream->len == 0 ?
-				session_list.perform(HttpRequest::GET(cur_stream->url, {{"Range", "bytes=" + std::to_string(start) + "-" + std::to_string(end - 1)}})) :
-				session_list.perform(HttpRequest::GET(cur_stream->url + "&range=" + std::to_string(start) + "-" + std::to_string(end - 1), {}));
-			if (result.redirected_url != "") cur_stream->url = remove_url_parameter(result.redirected_url, "range");
+			auto headers = cur_stream->headers;
+			headers["Range"] = "bytes=" + std::to_string(start) + "-" + std::to_string(end - 1);
+			auto result = session_list.perform(HttpRequest::GET(cur_stream->url, headers));
+			if (result.redirected_url != "") cur_stream->url = result.redirected_url;
 			
 			
 			if (!result.fail && result.status_code_is_success()) {
@@ -283,6 +220,7 @@ void NetworkStreamDownloader::downloader_thread() {
 				cur_stream->ready = true;
 			} else if (!result.fail) {
 				logger.error("net/dl", "stream returned: " + std::to_string(result.status_code));
+				cur_stream->http_status = result.status_code;
 				cur_stream->error = true;
 			} else {
 				logger.error("net/dl", "access failed : " + result.error);

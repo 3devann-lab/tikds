@@ -28,7 +28,7 @@ struct NetworkResult {
 	std::vector<u8> data;
 	std::map<std::string, std::string> response_headers;
 	
-	bool status_code_is_success() { return status_code / 100 == 2; }
+	bool status_code_is_success() const { return status_code / 100 == 2; }
 	std::string get_header(std::string key);
 	std::string get_header_const(std::string key) const;
 };

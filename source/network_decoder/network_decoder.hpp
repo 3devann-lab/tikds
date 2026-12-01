@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "network_downloader.hpp"
 #include "types.hpp"
 #include <vector>
@@ -174,6 +174,7 @@ private :
 	AVStream *get_stream(int type) { return io->format_context[is_av_separate() ? type : BOTH]->streams[io->stream_index[type]]; }
 public :
 	bool hw_decoder_enabled = false;
+	bool low_power = false; // Old 3DS: drop the deblocking filter to keep up
 	volatile bool interrupt = false;
 	volatile bool need_reinit = false;
 	volatile bool ready = false;
@@ -211,7 +212,6 @@ public :
 	void deinit_filter() { filter.deinit(); }
 	// should be called after this->init()
 	Result_with_string init_filter() { return filter.init(decoder_context[AUDIO]); }
-	// used for livestreams/premieres where the video is splitted into fragments
 	void change_ffmpeg_io_data(NetworkDecoderFFmpegIOData &ffmpeg_io_data, double timestamp_offset) {
 		interrupt = false;
 		this->io = &ffmpeg_io_data;
@@ -279,5 +279,10 @@ public :
 	
 	// seek both audio and video
 	Result_with_string seek(s64 microseconds);
+	
+	// skip non-reference frames while playback lags behind
+	void set_frame_skip(bool skip) {
+		if (decoder_context[VIDEO] && !hw_decoder_enabled) decoder_context[VIDEO]->skip_frame = skip ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
+	}
 };
 

@@ -1,10 +1,9 @@
-#include <vector>
+﻿#include <vector>
 #include <string>
 #include "headers.hpp"
 
 #include "scenes/about.hpp"
-#include "scenes/video_player.hpp"
-#include "ui/overlay.hpp"
+#include "scenes/feed.hpp"
 #include "ui/ui.hpp"
 #include "network_decoder/thumbnail_loader.hpp"
 
@@ -18,7 +17,7 @@ namespace About {
 		"Unofficial. Not affiliated with any video platform."
 	};
 	const std::vector<std::pair<std::string, std::vector<std::string> > > credits = {
-		{"windows-server-2003", {"Based on ThirdTube by windows-server-2003.", "This app is a modified version of ThirdTube."}},
+		{"windows-server-2003", {"Based on ThirdTube by windows-server-2003.", "This app is a modified version of ThirdTube.", UPSTREAM_GITHUB_URL}},
 		{"Core 2 Extreme", {"for Video player for 3DS from which", "the video playback code of this app is taken"}}
 	};
 	const std::vector<std::string> license_lines = {
@@ -33,6 +32,9 @@ namespace About {
 		{"libctru", {"by devkitPro under zlib License"} },
 		{"libcurl", {"by Daniel Stenberg and many contributors", "under the curl license"} },
 		{"libbrotli", {"by the Brotli Authors under the MIT license"} },
+		{"nghttp2", {"by Tatsuhiro Tsujikawa and contributors", "under the MIT license"} },
+		{"Mbed TLS", {"by the Mbed TLS contributors", "under the Apache License 2.0"} },
+		{"CA certificates", {"Mozilla CA store via curl.se, MPL 2.0"} },
 		{"stb", {"by Sean Barrett under MIT License"} }
 	};
 	
@@ -128,7 +130,6 @@ void About_exit(void) {
 }
 void About_suspend(void) { thread_suspend = true; }
 void About_resume(std::string arg) {
-	overlay_menu_on_resume();
 	main_view->reset_holding_status();
 	
 	thread_suspend = false;
@@ -142,26 +143,19 @@ void About_draw(void)
 	
 	thumbnail_set_active_scene(SceneType::ABOUT);
 	
-	bool video_playing_bar_show = video_is_playing();
-	CONTENT_Y_HIGH = video_playing_bar_show ? 240 - VIDEO_PLAYING_BAR_HEIGHT : 240;
+	CONTENT_Y_HIGH = 240;
 	main_view->update_y_range(0, CONTENT_Y_HIGH);
 	
 	if(var_need_reflesh || !var_eco_mode)
 	{
 		var_need_reflesh = false;
 		Draw_frame_ready();
-		video_draw_top_screen();
+		feed_draw_top_screen();
 		
 		Draw_screen_ready(1, DEFAULT_BACK_COLOR);
 		
 		main_view->draw();
 		
-		if (video_playing_bar_show) video_draw_playing_bar();
-		draw_overlay_menu(video_playing_bar_show ? 240 - OVERLAY_MENU_ICON_SIZE - VIDEO_PLAYING_BAR_HEIGHT : 240 - OVERLAY_MENU_ICON_SIZE);
-		
-		if(Util_expl_query_show_flag())
-			Util_expl_draw();
-
 		if(Util_err_query_error_show_flag())
 			Util_err_draw();
 
@@ -175,15 +169,8 @@ void About_draw(void)
 
 	if (Util_err_query_error_show_flag()) {
 		Util_err_main(key);
-	} else if(Util_expl_query_show_flag()) {
-		Util_expl_main(key);
 	} else {
-		update_overlay_menu(&key);
-		
 		main_view->update(key);
-		
-		if (video_playing_bar_show) video_update_playing_bar(key);
-		
 		if (key.p_b) global_intent.next_scene = SceneType::BACK;
 	}
 }

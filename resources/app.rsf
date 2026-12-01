@@ -184,22 +184,18 @@ AccessControlInfo:
    - APT:U
    - ac:u
    - am:net
-   - cam:u
    - cfg:u
    - dsp::DSP
    - fs:USER
    - gsp::Gpu
    - gsp::Lcd
    - hid:USER
-   - http:C
-   - mic:u
    - mcu::HWC
    - mvd:STD
    - ndm:u
    - nwm::EXT
    - ptm:u
    - soc:U
-   - ssl:C
    - y2r:u
 
 

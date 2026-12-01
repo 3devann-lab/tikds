@@ -2,12 +2,7 @@
 
 //settings
 #define DEF_MAIN_DIR (std::string)"/3ds/ShortTube3DS/"
-#define DEF_UPDATE_DIR_PREFIX (std::string)"/3ds/Video_player_ver_"
-#define DEF_UPDATE_FILE_PREFIX (std::string)"video_player"
 #define DEF_SWKBD_MAX_DIC_WORDS 128
-#define DEF_CHECK_INTERNET_URL (std::string)"https://connectivitycheck.gstatic.com/generate_204"
-#define DEF_SEND_APP_INFO_URL (std::string)"https://script.google.com/macros/s/AKfycbyn_blFyKWXCgJr6NIF8x6ETs7CHRN5FXKYEAAIrzV6jPYcCkI/exec"
-#define DEF_CHECK_UPDATE_URL (std::string)"https://script.google.com/macros/s/AKfycbwTd3jzV0npUE9MNKmZIv3isazVR5D9_7A8rexsG1vr9SE7iavDBxgtzlph8dZipwu9/exec"
 #define DEF_BROWSER_USER_AGENT "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 #define DEF_CA_BUNDLE_PATH "romfs:/cacert.pem"
 #define DEF_CURRENT_APP_VER (std::string)"0.0.1"
@@ -16,35 +11,23 @@
 #define UPSTREAM_GITHUB_URL std::string("https://github.com/windows-server-2003/ThirdTube")
 #define UPDATE_CHECK_API_URL std::string("https://api.github.com/repos/3devann-lab/tikds/releases/latest")
 
-//video player
-#define DEF_SAPP0_NAME (std::string)"Video\nplayer"
-#define DEF_SAPP0_MAIN_STR (std::string)"Vid/Main"
-#define DEF_SAPP0_INIT_STR (std::string)"Vid/Init"
-#define DEF_SAPP0_EXIT_STR (std::string)"Vid/Exit"
-#define DEF_SAPP0_DECODE_THREAD_STR (std::string)"Vid/Decode thread"
-#define DEF_SAPP0_CONVERT_THREAD_STR (std::string)"Vid/Convert thread"
+//feed
+#define DEF_FEED_INIT_STR (std::string)"Feed/Init"
+#define DEF_FEED_EXIT_STR (std::string)"Feed/Exit"
+#define DEF_FEED_DECODE_THREAD_STR (std::string)"Feed/Decode"
+#define DEF_FEED_CONVERT_THREAD_STR (std::string)"Feed/Convert"
 
 //menu
 #define DEF_MENU_MAIN_STR (std::string)"Menu/Main"
 #define DEF_MENU_INIT_STR (std::string)"Menu/Init"
 #define DEF_MENU_EXIT_STR (std::string)"Menu/Exit"
 #define DEF_MENU_WORKER_THREAD_STR (std::string)"Menu/Worker thread"
-#define DEF_MENU_UPDATE_THREAD_STR (std::string)"Menu/Update thread"
-#define DEF_MENU_SEND_APP_INFO_STR (std::string)"Menu/Send app info thread"
-#define DEF_MENU_CHECK_INTERNET_STR (std::string)"Menu/Check internet thread"
+
 
 //setting menu
 #define DEF_SEM_INIT_STR (std::string)"Sem/Init"
 #define DEF_SEM_EXIT_STR (std::string)"Sem/Exit"
-#define DEF_SEM_WORKER_THREAD_STR (std::string)"Sem/Worker thread"
-#define DEF_SEM_UPDATE_THREAD_STR (std::string)"Sem/Update thread"
-#define DEF_SEM_ENCODE_THREAD_STR (std::string)"Sem/Encode thread"
-#define DEF_SEM_RECORD_THREAD_STR (std::string)"Sem/Record thread"
 
-//explorer
-#define DEF_EXPL_INIT_STR (std::string)"Expl/Init"
-#define DEF_EXPL_EXIT_STR (std::string)"Expl/Exit"
-#define DEF_EXPL_READ_DIR_THREAD_STR (std::string)"Expl/Read dir thread"
 
 //error num
 #define DEF_ERR_SUMMARY 0
@@ -56,7 +39,6 @@
 #define DEF_ERR_OTHER 0xFFFFFFFF
 #define DEF_ERR_OUT_OF_MEMORY 0xFFFFFFFE
 #define DEF_ERR_OUT_OF_LINEAR_MEMORY 0xFFFFFFFD
-#define DEF_ERR_GAS_RETURNED_NOT_SUCCESS 0xFFFFFFFC
 #define DEF_ERR_STB_IMG_RETURNED_NOT_SUCCESS 0xFFFFFFFB
 #define DEF_ERR_FFMPEG_RETURNED_NOT_SUCCESS 0xFFFFFFFA
 #define DEF_ERR_INVALID_ARG 0xFFFFFFF9
@@ -66,7 +48,6 @@
 #define DEF_ERR_OTHER_STR (std::string)"[Error] Something went wrong. "
 #define DEF_ERR_OUT_OF_MEMORY_STR (std::string)"[Error] Out of memory. "
 #define DEF_ERR_OUT_OF_LINEAR_MEMORY_STR (std::string)"[Error] Out of linear memory. "
-#define DEF_ERR_GAS_RETURNED_NOT_SUCCESS_STR (std::string)"[Error] Google apps script returned NOT success. "
 #define DEF_ERR_STB_IMG_RETURNED_NOT_SUCCESS_STR (std::string)"[Error] stb image returned NOT success. "
 #define DEF_ERR_FFMPEG_RETURNED_NOT_SUCCESS_STR (std::string)"[Error] ffmpeg returned NOT success. "
 #define DEF_ERR_INVALID_ARG_STR (std::string)"[Error] Invalid arg. "

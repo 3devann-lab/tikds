@@ -1,12 +1,8 @@
 ﻿#include "headers.hpp"
 
-#include "scenes/video_player.hpp"
-#include "scenes/search.hpp"
-#include "scenes/channel.hpp"
+#include "scenes/feed.hpp"
 #include "scenes/about.hpp"
 #include "scenes/setting_menu.hpp"
-#include "scenes/watch_history.hpp"
-#include "scenes/home.hpp"
 #include "network_decoder/network_io.hpp"
 #include "network_decoder/thumbnail_loader.hpp"
 #include "util/async_task.hpp"
@@ -32,23 +28,6 @@ namespace SceneSwitcher {
 using namespace SceneSwitcher;
 
 void Menu_worker_thread(void* arg);
-
-#define DECRYPTER_VERSION 0
-#define DECRYPTER_URL ("https://raw.githubusercontent.com/windows-server-2003/ThirdTube/main/decrypter/" + std::to_string(DECRYPTER_VERSION) + "_latest.txt")
-static void yt_load_decrypter(void *) {
-	static NetworkSessionList session_list;
-	static bool first = true;
-	if (first) first = false, session_list.init();
-	
-	auto result = session_list.perform(HttpRequest::GET(DECRYPTER_URL, {}));
-	if (result.fail) logger.error("yt-dec", "fail: " + result.error);
-	else if (!result.status_code_is_success()) logger.error("yt-dec", "fail http: " + std::to_string(result.status_code));
-	else {
-		youtube_set_cipher_decrypter(std::string(result.data.begin(), result.data.end()));
-		auto write_res = Path(DEF_MAIN_DIR + std::to_string(DECRYPTER_VERSION) + "_decrypter.txt").write_file(result.data.data(), result.data.size());
-		if (write_res.code != 0) logger.error("yt-dec", "failed writing decypter: " + write_res.string, write_res.code);
-	}
-}
 
 #define LOG_IF_ERROR(expr) \
 	do {\
@@ -79,8 +58,6 @@ void Menu_init(void)
 		if (!soc_buffer) logger.error(DEF_MENU_INIT_STR, "soc buffer out of memory");
 		else LOG_IF_ERROR(socInit(soc_buffer, SOC_BUFFERSIZE));
 	}
-	LOG_IF_ERROR(sslcInit(0));
-	LOG_IF_ERROR(httpcInit(0x200000));
 	LOG_IF_ERROR(romfsInit());
 	LOG_IF_ERROR(cfguInit());
 	LOG_IF_ERROR(amInit());
@@ -111,11 +88,10 @@ void Menu_init(void)
 	
 	LOG_IF_ERROR(Draw_init(var_model != CFG_MODEL_2DS).code);
 	Draw_frame_ready();
-	Draw_screen_ready(0, DEF_DRAW_WHITE);
-	Draw_screen_ready(1, DEF_DRAW_WHITE);
+	Draw_screen_ready(0, DEFAULT_BACK_COLOR);
+	Draw_screen_ready(1, DEFAULT_BACK_COLOR);
 	Draw_apply_draw();
 
-	Util_expl_init();
 	Extfont_init();
 	for (int i = 0; i < FONT_BLOCK_NUM; i++) Extfont_request_extfont_status(i, true);
 	for (int i = 0; i < SYSTEM_FONT_NUM; i++) Extfont_request_sysfont_status(i, true);
@@ -125,40 +101,16 @@ void Menu_init(void)
 	
 	Sem_init();
 	Sem_suspend();
-	VideoPlayer_init();
-	VideoPlayer_suspend();
-	Channel_init();
-	Channel_suspend();
 	About_init();
 	About_suspend();
-	History_init();
-	History_suspend();
-	Search_init();
-	Search_suspend();
-	// add here
-	Home_init(); // first running
-	global_current_scene = SceneType::HOME;
+	Feed_init(); // first running
+	global_current_scene = SceneType::FEED;
 	
 	thumbnail_downloader_thread = threadCreate(thumbnail_downloader_thread_func, (void*)(""), DEF_STACKSIZE, DEF_THREAD_PRIORITY_NORMAL, 0, false);
 	async_task_thread = threadCreate(async_task_thread_func, NULL, DEF_STACKSIZE, DEF_THREAD_PRIORITY_NORMAL, 0, false);
 	misc_tasks_thread = threadCreate(misc_tasks_thread_func, NULL, DEF_STACKSIZE, DEF_THREAD_PRIORITY_NORMAL, 0, false);
 
 	Menu_get_system_info();
-	
-	// load default youtube decrypter
-	u8 decrypter_buf[1001] = { 0 };
-	u32 read_size;
-	// first load from romfs, which is reliable
-	result = Path("romfs:/yt_decrypter.txt").read_file(decrypter_buf, 1000, read_size);
-	if (result.code != 0) logger.warning("yt-dec", "default fail: " + result.error_description);
-	else youtube_set_cipher_decrypter((char *) decrypter_buf);
-	// then try loading from local cache, which may be newer but does not always exist
-	memset(decrypter_buf, 0, sizeof(decrypter_buf));
-	result = Path(DEF_MAIN_DIR + std::to_string(DECRYPTER_VERSION) + "_decrypter.txt").read_file(decrypter_buf, 1000, read_size);
-	if (result.code != 0) logger.warning("yt-dec", "cache fail: " + result.error_description);
-	else youtube_set_cipher_decrypter((char *) decrypter_buf);
-	// fetch from remote
-	queue_async_task(yt_load_decrypter, NULL);
 	
 	logger.info(DEF_MENU_INIT_STR, "Initialized.");
 }
@@ -171,16 +123,10 @@ void Menu_exit(void)
 
 	menu_thread_run = false;
 
-	VideoPlayer_exit();
-	Channel_exit();
-	Search_exit();
+	Feed_exit();
 	Sem_exit();
 	About_exit();
-	History_exit();
-	Home_exit();
-	// add here
 
-	Util_expl_exit();
 	Extfont_exit();
 
 	thumbnail_downloader_thread_exit_request();
@@ -207,19 +153,17 @@ void Menu_exit(void)
 	aptExit();
 	mcuHwcExit();
 	ptmuExit();
-	httpcExit();
 	romfsExit();
 	cfguExit();
 	amExit();
 	ndspExit();
-	sslcExit();
 	socExit();
 	Draw_exit();
 
 	logger.info(DEF_MENU_EXIT_STR, "Exited.");
 }
 
-static std::vector<Intent> scene_stack = {{SceneType::HOME, ""}};
+static std::vector<Intent> scene_stack = {{SceneType::FEED, ""}};
 
 bool Menu_main(void)
 {
@@ -241,12 +185,12 @@ bool Menu_main(void)
 		
 		
 		Draw_frame_ready();
-		Draw_screen_ready(0, DEF_DRAW_WHITE);
+		Draw_screen_ready(0, DEFAULT_BACK_COLOR);
 		
-		Draw_xy_centered(error_msg, 0, 400, 0, 240, 0.5, 0.5, DEF_DRAW_BLACK);
+		Draw_xy_centered(error_msg, 0, 400, 0, 240, 0.5, 0.5, DEFAULT_TEXT_COLOR);
 		Draw_top_ui();
 
-		Draw_screen_ready(1, DEF_DRAW_WHITE);
+		Draw_screen_ready(1, DEFAULT_BACK_COLOR);
 		
 		Draw_apply_draw();
 		
@@ -267,24 +211,14 @@ bool Menu_main(void)
 		var_need_reflesh = true;
 	
 	global_intent = Intent();
-	if (global_current_scene == SceneType::VIDEO_PLAYER) VideoPlayer_draw();
-	else if (global_current_scene == SceneType::SEARCH) Search_draw();
-	else if (global_current_scene == SceneType::CHANNEL) Channel_draw();
+	if (global_current_scene == SceneType::FEED) Feed_draw();
 	else if (global_current_scene == SceneType::SETTINGS) Sem_draw();
 	else if (global_current_scene == SceneType::ABOUT) About_draw();
-	else if (global_current_scene == SceneType::HISTORY) History_draw();
-	else if (global_current_scene == SceneType::HOME) Home_draw();
-	// add here
 	
 	if (global_intent.next_scene != SceneType::NO_CHANGE) {
-		if (global_current_scene == SceneType::VIDEO_PLAYER) VideoPlayer_suspend();
-		else if (global_current_scene == SceneType::SEARCH) Search_suspend();
-		else if (global_current_scene == SceneType::CHANNEL) Channel_suspend();
+		if (global_current_scene == SceneType::FEED) Feed_suspend();
 		else if (global_current_scene == SceneType::SETTINGS) Sem_suspend();
 		else if (global_current_scene == SceneType::ABOUT) About_suspend();
-		else if (global_current_scene == SceneType::HISTORY) History_suspend();
-		else if (global_current_scene == SceneType::HOME) Home_suspend();
-		// add here
 	}
 	
 	// common updates
@@ -306,14 +240,9 @@ bool Menu_main(void)
 		global_current_scene = scene_stack.back().next_scene;
 		std::string arg = scene_stack.back().arg;
 		
-		if (global_current_scene == SceneType::VIDEO_PLAYER) VideoPlayer_resume(arg);
-		else if (global_current_scene == SceneType::SEARCH) Search_resume(arg);
-		else if (global_current_scene == SceneType::CHANNEL) Channel_resume(arg);
+		if (global_current_scene == SceneType::FEED) Feed_resume(arg);
 		else if (global_current_scene == SceneType::SETTINGS) Sem_resume(arg);
 		else if (global_current_scene == SceneType::ABOUT) About_resume(arg);
-		else if (global_current_scene == SceneType::HISTORY) History_resume(arg);
-		else if (global_current_scene == SceneType::HOME) Home_resume(arg);
-		// add here
 	}
 	
 	return true;
@@ -450,11 +379,6 @@ void Menu_worker_thread(void* arg)
 			cur_bot_screen_disabled = next_bot_screen_disabled;
 		}
 
-		if (var_flash_mode)
-		{
-			var_night_mode = !var_night_mode;
-			var_need_reflesh = true;
-		}
 	}
 	logger.info(DEF_MENU_WORKER_THREAD_STR, "Thread exit.");
 	threadExit(0);

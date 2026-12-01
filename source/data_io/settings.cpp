@@ -1,7 +1,6 @@
 ﻿#include "headers.hpp"
 #include "settings.hpp"
-#include "youtube_parser/parser.hpp"
-#include "scenes/video_player.hpp"
+#include "scenes/feed.hpp"
 #include "network_decoder/network_io.hpp"
 
 #define SETTINGS_FILE_PATH (DEF_MAIN_DIR + "settings.txt")
@@ -34,20 +33,13 @@ void load_settings() {
 	};
 	var_lang = load_string("lang_ui", "en");
 	if (var_lang != "en" && var_lang != "ja") var_lang = "en";
-	var_lang_content = load_string("lang_content", "en");
-	if (var_lang_content != "en" && var_lang_content != "ja") var_lang_content = "en";
 	var_lcd_brightness = load_int("lcd_brightness", 100);
 	if (var_lcd_brightness < 15 || var_lcd_brightness > 163) var_lcd_brightness = 100;
 	var_time_to_turn_off_lcd = load_int("time_to_turn_off_lcd", 150);
 	if (var_time_to_turn_off_lcd < 10) var_time_to_turn_off_lcd = 150;
 	var_eco_mode = load_int("eco_mode", 1);
-	var_full_screen_mode = load_int("full_screen_mode", 0);
 	var_night_mode = load_int("dark_theme", 1);
-	var_flash_mode = load_int("dark_theme_flash", 0);
-	var_community_image_size = std::min(COMMUNITY_IMAGE_SIZE_MAX, std::max(COMMUNITY_IMAGE_SIZE_MIN, load_int("community_image_size", COMMUNITY_IMAGE_SIZE_DEFAULT)));
-	var_autoplay_level = std::min(2, std::max(0, load_int("autoplay_level", 2)));
 	var_forward_buffer_ratio = std::max(0.1, std::min(1.0, load_double("forward_buffer_ratio", 0.8)));
-	var_history_enabled = load_int("history_enabled", 1);
 	var_video_show_debug_info = load_int("video_show_debug_info", 0);
 	var_video_linear_filter = load_int("linear_filter", 1);
 	var_dpad_scroll_speed0 = std::max(1.0, std::min(12.0, load_double("dpad_scroll_speed0", 6.0)));
@@ -64,9 +56,7 @@ void load_settings() {
 	
 	Util_cset_set_wifi_state(true);
 	Util_cset_set_screen_brightness(true, true, var_lcd_brightness);
-	youtube_change_content_language(var_lang_content);
-	video_set_linear_filter_enabled(var_video_linear_filter);
-	video_set_show_debug_info(var_video_show_debug_info);
+	feed_set_linear_filter_enabled(var_video_linear_filter);
 }
 void save_settings() {
 	std::string data;
@@ -81,17 +71,11 @@ void save_settings() {
 	};
 	
 	add_str("lang_ui", var_lang);
-	add_str("lang_content", var_lang_content);
 	add_int("lcd_brightness", var_lcd_brightness);
 	add_int("time_to_turn_off_lcd", var_time_to_turn_off_lcd);
 	add_int("eco_mode", var_eco_mode);
-	add_int("full_screen_mode", var_full_screen_mode);
 	add_int("dark_theme", var_night_mode);
-	add_int("dark_theme_flash", var_flash_mode);
-	add_int("community_image_size", var_community_image_size);
-	add_int("autoplay_level", var_autoplay_level);
 	add_double("forward_buffer_ratio", var_forward_buffer_ratio);
-	add_int("history_enabled", var_history_enabled);
 	add_int("video_show_debug_info", var_video_show_debug_info);
 	add_int("linear_filter", var_video_linear_filter);
 	add_double("dpad_scroll_speed0", var_dpad_scroll_speed0);

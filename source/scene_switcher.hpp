@@ -1,13 +1,9 @@
 ﻿#pragma once
 
 enum class SceneType {
-	VIDEO_PLAYER,
-	SEARCH,
+	FEED,
 	SETTINGS,
-	CHANNEL,
 	ABOUT,
-	HISTORY,
-	HOME,
 	// used for intent
 	NO_CHANGE,
 	BACK,

@@ -1,4 +1,4 @@
-#include "headers.hpp"
+﻿#include "headers.hpp"
 #include "network_io.hpp"
 #include "thumbnail_loader.hpp"
 #include <set>
@@ -28,7 +28,7 @@ struct Request {
 	int priority;
 };
 
-static volatile SceneType active_scene = SceneType::SEARCH;
+static volatile SceneType active_scene = SceneType::FEED;
 static Mutex resource_lock;
 static std::vector<Request> requests;
 static std::queue<int> free_list;
@@ -151,6 +151,20 @@ bool thumbnail_draw(int handle, int x_offset, int y_offset, int x_len, int y_len
 	return res;
 }
 
+bool thumbnail_get_size(int handle, int *width, int *height) {
+	if (handle == -1) return false;
+	bool res = false;
+	resource_lock.lock();
+	std::string url = requests[handle].url;
+	if (requested_urls.count(url) && requested_urls[url].is_loaded) {
+		*width = requested_urls[url].data.image_width;
+		*height = requested_urls[url].data.image_height;
+		res = true;
+	}
+	resource_lock.unlock();
+	return res;
+}
+
 static std::vector<u8> http_get(const std::string &url, int &status_code) {
 	std::vector<u8> res;
 	resource_lock.lock();
@@ -266,31 +280,6 @@ void thumbnail_downloader_thread_func(void *arg) {
 				thumbnail_cache[info.url] = res.data;
 				if (thumbnail_cache.size() >= THUMBNAIL_CACHE_MAX + 10) logger.warning("tloader", "over caching : " + std::to_string(thumbnail_cache.size()));
 				resource_lock.unlock();
-				
-				// some special operations on the picture here (it shouldn't be here but...)
-				// for video thumbnail, crop to 16:9
-				if (info.type == ThumbnailType::VIDEO_THUMBNAIL && h > w * 9 / 16 + 1) {
-					int new_h = w * 9 / 16;
-					int vertical_offset = (h - new_h) / 2;
-					memmove(decoded_data, decoded_data + vertical_offset * w * 2, new_h * w * 2);
-					h = new_h;
-				}
-				// channel icon : round (definitely not the recommended way but we will fill the area outside the circle with white)
-				if (info.type == ThumbnailType::ICON) {
-					float radius = (float) h / 2;
-					for (int i = 0; i < h; i++) for (int j = 0; j < w; j++) {
-						float distance = std::hypot(radius - (i + 0.5), radius - (j + 0.5));
-						u8 b = decoded_data[(i * w + j) * 2 + 0] & ((1 << 5) - 1);
-						u8 g = (decoded_data[(i * w + j) * 2 + 0] >> 5) | ((decoded_data[(i * w + j) * 2 + 1] & ((1 << 3) - 1)) << 3);
-						u8 r = decoded_data[(i * w + j) * 2 + 1] >> 3;
-						float proportion = std::max(0.0f, std::min(1.0f, radius + 0.5f - distance));
-						b = b * proportion + (var_night_mode ? 0 : ((1 << 5) - 1)) * (1 - proportion);
-						g = g * proportion + (var_night_mode ? 0 : ((1 << 6) - 1)) * (1 - proportion);
-						r = r * proportion + (var_night_mode ? 0 : ((1 << 5) - 1)) * (1 - proportion);
-						decoded_data[(i * w + j) * 2 + 0] = b | g << 5;
-						decoded_data[(i * w + j) * 2 + 1] = g >> 3 | r << 3;
-					}
-				}
 				
 				Image_data result_image;
 				int texture_w = 1;

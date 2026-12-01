@@ -2,7 +2,6 @@
 
 bool var_connect_test_succes = false;
 bool var_need_reflesh = true;
-bool var_allow_send_app_info = false;
 bool var_night_mode = true;
 bool var_eco_mode = true;
 bool var_debug_mode = false;
@@ -13,12 +12,8 @@ int var_rotated_mode = 0;
 bool var_captions_overlay = true;
 bool var_hw_decoder_enabled = true;
 bool var_old3ds_notice_shown = false;
-bool var_flash_mode = false;
 bool var_wifi_enabled = false;
-bool var_history_enabled = true;
-int var_autoplay_level = 2; // 0 : never, 1 : only in a playlist, 2 : always
 bool var_show_fps = false;
-bool var_full_screen_mode = false;
 bool var_video_show_debug_info = false;
 bool var_video_linear_filter = true;
 double var_forward_buffer_ratio = 0.8;
@@ -46,15 +41,12 @@ bool var_is_new3ds;
 bool var_core2_available;
 bool var_core3_available;
 bool var_app_suspended = false;
-int var_community_image_size = COMMUNITY_IMAGE_SIZE_DEFAULT;
 double var_scroll_speed = 0.5;
 double var_battery_voltage = 0;
 char var_status[128];
 std::string var_clipboard = "";
 std::string var_connected_ssid = "";
 std::string var_lang = "en";
-std::string var_lang_content = "en";
 u8 var_model;
 C2D_Image var_square_image[1];
-C2D_Image var_texture_thumb_up[2];
-C2D_Image var_texture_thumb_down[2];
+

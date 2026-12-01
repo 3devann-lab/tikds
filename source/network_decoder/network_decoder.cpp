@@ -1,4 +1,4 @@
-#include "headers.hpp"
+﻿#include "headers.hpp"
 #include "network_decoder.hpp"
 #include "network_downloader.hpp"
 #include <numeric>
@@ -498,8 +498,7 @@ void NetworkDecoder::deinit() {
 	free(sw_video_output_tmp);
 	sw_video_output_tmp = NULL;
 	
-	// its members should be freed by NetworkMultipleDecoder, not here
-	// just to prevent use-after-free, we set the pointer to NULL
+	// io is owned by StreamDecoder
 	io = NULL;
 	
 	// deinit decoder
@@ -589,6 +588,10 @@ Result_with_string NetworkDecoder::init_decoder(int type) {
 	if ((is_av_separate() ? (type == VIDEO) : (type == BOTH))) {
 		decoder_context[type]->lowres = 0;
 		decoder_context[type]->flags = AV_CODEC_FLAG_OUTPUT_CORRUPT;
+		if (low_power) {
+			decoder_context[type]->skip_loop_filter = AVDISCARD_ALL;
+			decoder_context[type]->flags2 |= AV_CODEC_FLAG2_FAST;
+		}
 		
 		if (codec[type]->capabilities & AV_CODEC_CAP_FRAME_THREADS) decoder_context[type]->thread_type = FF_THREAD_FRAME;
 		else if(codec[type]->capabilities & AV_CODEC_CAP_SLICE_THREADS) decoder_context[type]->thread_type = FF_THREAD_SLICE;
@@ -1010,16 +1013,27 @@ Result_with_string NetworkDecoder::get_decoded_video_frame(int width, int height
 		AVFrame *cur_frame = video_tmp_frames.get_next_poped();
 		video_tmp_frames.pop();
 		
-		int cpy_size[2] = { 0, 0, };
-
-		cpy_size[0] = (width * height);
-		cpy_size[1] = cpy_size[0] / 4;
-		cpy_size[0] -= cpy_size[0] % 32;
-		cpy_size[1] -= cpy_size[1] % 32;
-		
-		memcpy_asm(sw_video_output_tmp, cur_frame->data[0], cpy_size[0]);
-		memcpy_asm(sw_video_output_tmp + (width * height), cur_frame->data[1], cpy_size[1]);
-		memcpy_asm(sw_video_output_tmp + (width * height) + (width * height / 4), cur_frame->data[2], cpy_size[1]);
+		if (cur_frame->linesize[0] == width && cur_frame->linesize[1] == width / 2 && cur_frame->linesize[2] == width / 2) {
+			int cpy_size[2] = { 0, 0, };
+			cpy_size[0] = (width * height);
+			cpy_size[1] = cpy_size[0] / 4;
+			cpy_size[0] -= cpy_size[0] % 32;
+			cpy_size[1] -= cpy_size[1] % 32;
+			
+			memcpy_asm(sw_video_output_tmp, cur_frame->data[0], cpy_size[0]);
+			memcpy_asm(sw_video_output_tmp + (width * height), cur_frame->data[1], cpy_size[1]);
+			memcpy_asm(sw_video_output_tmp + (width * height) + (width * height / 4), cur_frame->data[2], cpy_size[1]);
+		} else { // padded rows, copy line by line
+			int rows = std::min(height, cur_frame->height);
+			u8 *dst_u = sw_video_output_tmp + width * height;
+			u8 *dst_v = dst_u + width * height / 4;
+			for (int y = 0; y < rows; y++)
+				memcpy(sw_video_output_tmp + y * width, cur_frame->data[0] + y * cur_frame->linesize[0], std::min(width, cur_frame->linesize[0]));
+			for (int y = 0; y < rows / 2; y++) {
+				memcpy(dst_u + y * (width / 2), cur_frame->data[1] + y * cur_frame->linesize[1], std::min(width / 2, cur_frame->linesize[1]));
+				memcpy(dst_v + y * (width / 2), cur_frame->data[2] + y * cur_frame->linesize[2], std::min(width / 2, cur_frame->linesize[2]));
+			}
+		}
 		
 		*data = sw_video_output_tmp;
 		
