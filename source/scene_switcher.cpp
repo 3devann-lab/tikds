@@ -122,6 +122,7 @@ void Menu_exit(void)
 	Result_with_string result;
 
 	menu_thread_run = false;
+	NetworkSessionList::exit_request(); // unblocks requests still in flight
 
 	Feed_exit();
 	Sem_exit();
@@ -132,7 +133,6 @@ void Menu_exit(void)
 	thumbnail_downloader_thread_exit_request();
 	async_task_thread_exit_request();
 	misc_tasks_thread_exit_request();
-	NetworkSessionList::exit_request();
 	unlock_network_state();
 	
 	remove_apt_callback();

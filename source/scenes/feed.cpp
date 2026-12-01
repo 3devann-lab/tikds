@@ -88,6 +88,19 @@ using namespace Feed;
 
 static u64 now_ms() { return osGetTime(); }
 
+static int item_count() {
+	lock.lock();
+	int res = items.size();
+	lock.unlock();
+	return res;
+}
+
+// captions can contain line breaks, the text helpers expect one line
+static std::string one_line(std::string text) {
+	for (auto &c : text) if (c == '\n' || c == '\r' || c == '\t') c = ' ';
+	return text;
+}
+
 static std::string format_count(u64 n) {
 	char buf[32];
 	if (n < 1000) return std::to_string(n);
@@ -153,9 +166,7 @@ static void request_play(int index) {
 }
 
 static void go_to(int index) {
-	lock.lock();
-	int size = items.size();
-	lock.unlock();
+	int size = item_count();
 	index = std::max(0, std::min(index, size));
 	if (index == cur_index) return;
 	cur_index = index;
@@ -408,6 +419,8 @@ static void decode_thread(void *) {
 			}
 		}
 
+		// leave PLAYING first so the convert thread lets go of the decoder
+		if (!change_request) play_state = fallback_to_sw ? PlayState::LOADING : PlayState::FAILED;
 		Util_speaker_clear_buffer(0);
 		Util_speaker_exit(0);
 		decoder_lock.lock();
@@ -420,7 +433,7 @@ static void decode_thread(void *) {
 				requested_index = index;
 				change_request = true;
 			}
-		} else if (!change_request && play_state == PlayState::PLAYING) play_state = PlayState::FAILED;
+		}
 		var_need_reflesh = true;
 	}
 	logger.info(DEF_FEED_DECODE_THREAD_STR, "Thread exit.");
@@ -588,7 +601,7 @@ static void draw_captions_overlay(const feed::FeedItem &item, double video_left)
 	float y = 18;
 	Draw("@" + item.author, 6, y, 0.45, 0.45, p.accent);
 	y += 16;
-	for (auto &line : truncate_str(item.description, gutter, 9, 0.4, 0.4)) {
+	for (auto &line : truncate_str(one_line(item.description), gutter, 9, 0.4, 0.4)) {
 		Draw(line, 6, y, 0.4, 0.4, 0xFFFFFFFF);
 		y += 13;
 	}
@@ -637,7 +650,7 @@ static void draw_top_screen() {
 }
 
 static void draw_wrapped(const std::string &text, float x, float y, float width, int max_lines, float size, u32 color) {
-	for (auto &line : truncate_str(text, width, max_lines, size, size)) {
+	for (auto &line : truncate_str(one_line(text), width, max_lines, size, size)) {
 		Draw(line, x, y, size, size, color);
 		y += size * 26;
 	}
@@ -755,10 +768,7 @@ static void toggle_pause() {
 }
 
 static void retry_current() {
-	lock.lock();
-	int size = items.size();
-	lock.unlock();
-	if (cur_index < size) request_play(cur_index);
+	if (cur_index < item_count()) request_play(cur_index);
 	else request_fetch();
 }
 
@@ -797,7 +807,7 @@ static void handle_input(Hid_info &key) {
 		else if (abs(dx) <= TAP_MAX && abs(dy) <= TAP_MAX) {
 			if (touch_start_y < HEADER_HEIGHT && touch_start_x >= GEAR_CX - 18) global_intent.next_scene = SceneType::SETTINGS;
 			else if (touch_start_y >= HEADER_HEIGHT && touch_start_y < 216) {
-				if (play_state == PlayState::FAILED || cur_index >= (int) items.size()) retry_current();
+				if (play_state == PlayState::FAILED || cur_index >= item_count()) retry_current();
 				else toggle_pause();
 			}
 		}
@@ -811,7 +821,7 @@ static void handle_input(Hid_info &key) {
 	else if (prev) go_to(cur_index - 1);
 
 	if (key.p_a) {
-		if (play_state == PlayState::FAILED || cur_index >= (int) items.size()) retry_current();
+		if (play_state == PlayState::FAILED || cur_index >= item_count()) retry_current();
 		else toggle_pause();
 	}
 	if (key.p_l) seek_by(-SEEK_STEP);
@@ -922,9 +932,7 @@ void Feed_draw(void) {
 	frame_counter++;
 
 	// keep the list moving: start what is selected, skip what can't play, fetch ahead
-	lock.lock();
-	int size = items.size();
-	lock.unlock();
+	int size = item_count();
 	if (cur_index < size && requested_index != cur_index) request_play(cur_index);
 	if (skip_request) {
 		skip_request = false;
