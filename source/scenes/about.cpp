@@ -14,10 +14,11 @@ namespace About {
 	bool exiting = false;
 		
 	const std::vector<std::string> app_description_lines = {
-		"A work-in-progress homebrew YouTube client",
-		"for the new 3DS"
+		"Short-video feed for the 3DS",
+		"Unofficial. Not affiliated with any video platform."
 	};
 	const std::vector<std::pair<std::string, std::vector<std::string> > > credits = {
+		{"windows-server-2003", {"Based on ThirdTube by windows-server-2003.", "This app is a modified version of ThirdTube."}},
 		{"Core 2 Extreme", {"for Video player for 3DS from which", "the video playback code of this app is taken"}}
 	};
 	const std::vector<std::string> license_lines = {
@@ -67,7 +68,7 @@ void About_init(void) {
 			->set_font_size(MIDDLE_FONT_SIZE, MIDDLE_FONT_INTERVAL),
 		(new RuleView(0, 0, 320, SMALL_MARGIN * 2)),
 		(new TextView(0, 0, 320, MIDDLE_FONT_INTERVAL))
-			->set_text("ThirdTube")
+			->set_text("ShortTube3DS")
 			->set_x_alignment(TextView::XAlign::CENTER)
 			->set_font_size(MIDDLE_FONT_SIZE, MIDDLE_FONT_INTERVAL),
 		(new TextView(0, 0, 320, DEFAULT_FONT_INTERVAL))
