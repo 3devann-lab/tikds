@@ -11,6 +11,9 @@
 #include <poll.h>
 #include <sys/socket.h>
 #include <sys/types.h>
+#ifdef __3DS__
+#include <3ds.h>
+#endif
 
 namespace dns {
 
@@ -268,10 +271,18 @@ bool Cache::get(const std::string &name, uint64_t now_sec, std::vector<uint32_t>
 	return true;
 }
 
-static uint64_t default_clock() {
+static int64_t monotonic_ms() {
+#ifdef __3DS__
+	return osGetTime();
+#else
 	struct timespec ts;
 	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec;
+	return (int64_t) ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+#endif
+}
+
+static uint64_t default_clock() {
+	return monotonic_ms() / 1000;
 }
 
 Resolver::Resolver() : clock(default_clock), rng_state(0x9E3779B97F4A7C15ULL ^ (uint64_t) time(NULL)) {}
@@ -319,12 +330,6 @@ std::vector<Server> Resolver::udp_servers() {
 	if (res.size() < 2) res.push_back({GOOGLE_SECONDARY, config.port});
 	else if (res[0].addr != GOOGLE_SECONDARY) res.push_back({GOOGLE_SECONDARY, config.port});
 	return res;
-}
-
-static int64_t monotonic_ms() {
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return (int64_t) ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
 Result Resolver::query_udp(const std::string &name, const std::vector<Server> &servers) {
