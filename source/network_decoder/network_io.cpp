@@ -329,9 +329,10 @@ CURLMcode NetworkSessionList::curl_perform_requests() {
 }
 void NetworkSessionList::curl_clear_requests() {
 	for (auto &i : curl_requests) {
-		free(i.errbuf);
+		// curl can still write the error buffer while the handle is removed
 		curl_multi_remove_handle(curl_multi, i.curl);
 		curl_easy_cleanup(i.curl);
+		free(i.errbuf);
 		curl_slist_free_all(i.headers);
 		curl_slist_free_all(i.resolve);
 	}
