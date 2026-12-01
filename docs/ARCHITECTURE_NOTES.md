@@ -229,7 +229,7 @@ the paging API works unsigned anywhere.
 
 | Area | Decision |
 |---|---|
-| curl + mbedTLS + nghttp2 + brotli | **Keep.** Turn on cert verification with a bundled CA file. Add `CURLOPT_RESOLVE` from our resolver, an in-memory cookie jar, and per-request headers. |
+| curl + mbedTLS + nghttp2 + brotli | **Replaced before the first release** by devkitPro's `3ds-curl` (see §10). Originally: **Keep.** Turn on cert verification with a bundled CA file. Add `CURLOPT_RESOLVE` from our resolver, an in-memory cookie jar, and per-request headers. |
 | `NetworkStream` downloader | **Keep.** Switch to `Range` headers, remove livestream code. |
 | `NetworkDecoder` (FFmpeg SW + MVD + audio) | **Keep.** Simplify to muxed single-stream. Add loop-on-EOF, frame-skip options, and size limits for the MVD path. |
 | `network_decoder_multiple` | Collapse into a thin wrapper, or remove. |
@@ -262,3 +262,35 @@ Not verified on hardware yet: MVD at 576×1024/720×1280 High profile,
 software decoding speed on both models, and certificate verification
 against the live site with Mbed TLS 2.28. All of these fail visibly with an
 on-screen message rather than crashing.
+
+## 10. Toolchain mismatch found in emulator testing
+
+Running the build in the Azahar emulator showed that **untouched upstream
+ThirdTube crashes the same way** when built with the current devkitARM image.
+There were two causes, and both are fixed:
+
+1. **The prebuilt libctru fork** was compiled against an older newlib. Its
+   RomFS device code read a bad mount pointer on the first `romfs:/` access.
+   `library/libctru/lib` is now rebuilt from the fork's own submodule with
+   the current toolchain (`tools/build_libctru.sh`). The fork's changes
+   (bigger heap caps, faster font lookup) are kept.
+2. **The prebuilt libcurl 7.82.0** was compiled against older Mbed TLS
+   headers but linked against Mbed TLS 2.28.8. curl embeds Mbed TLS structs
+   by value, so after a TLS handshake Mbed TLS wrote past curl's allocations
+   and corrupted the heap. The app now links devkitPro's `3ds-curl` 8.4.0,
+   which is built against the same `3ds-mbedtls`. That build has no HTTP/2
+   or brotli, so nghttp2/brotli are gone and responses use gzip. Range
+   downloads work over HTTP/1.1 keep-alive.
+
+Also fixed: curl's error buffer was freed before the handle was removed
+(upstream bug, a use-after-free on failed requests), and missing system fonts
+were retried every 100 ms forever.
+
+Emulator results (Azahar 2127.1, software rendering): the app boots, the
+For You page is fetched and parsed, covers show, and a video plays and loops
+with audio through the software decoder. Settings and the captions toggle
+work. Certificate verification correctly rejects the sandbox's intercepting
+proxy (it was checked against a test-only CA). Not covered by the emulator:
+the MVD hardware decoder (Azahar does not implement `mvd:STD`), real-device
+speed, and wide-mode output (Azahar shows only the left half of the 800 px
+top framebuffer).

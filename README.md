@@ -133,8 +133,11 @@ app.
 You need [devkitPro](https://devkitpro.org/wiki/Getting_Started) with
 devkitARM and the `3ds-dev`, `3ds-mbedtls` and `3ds-zlib` packages, plus
 [`makerom`](https://github.com/3DSGuy/Project_CTR/releases) (0.18.4) and
-`bannertool` (1.2.0) on your `PATH`. FFmpeg, libcurl, nghttp2, brotli and
-the libctru fork come prebuilt under `library/`.
+`bannertool` (1.2.0) on your `PATH`. libcurl, Mbed TLS and zlib come from
+devkitPro's portlibs (`3ds-curl`, `3ds-mbedtls`, `3ds-zlib`), so they always
+match each other. FFmpeg and the libctru fork come prebuilt under
+`library/`. `tools/build_libctru.sh` rebuilds the libctru fork from its
+submodule.
 
 ```bash
 git clone --recursive https://github.com/3devann-lab/tikds
@@ -181,7 +184,7 @@ FBI.
 * Video playback code originally from *Video player for 3DS* by Core 2
   Extreme.
 * Libraries: FFmpeg (LGPL-2.1), libcurl (curl license), Mbed TLS
-  (Apache-2.0), nghttp2 (MIT), brotli (MIT), libctru (zlib), citro2d/citro3d
+  (Apache-2.0), zlib (zlib), libctru (zlib), citro2d/citro3d
   (zlib), rapidjson (MIT), stb_image (MIT/public domain). CA certificates are
   the Mozilla CA store via curl.se (MPL-2.0).
 
