@@ -226,7 +226,7 @@ bool NetworkSessionList::curl_add_request(const HttpRequest &request, NetworkRes
 	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
 	if (resolve_list) curl_easy_setopt(curl, CURLOPT_RESOLVE, resolve_list);
 	curl_easy_setopt(curl, CURLOPT_BUFFERSIZE, 102400L);
-	curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "br");
+	curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, ""); // whatever this curl build supports
 	curl_easy_setopt(curl, CURLOPT_HTTP_VERSION, (long) CURL_HTTP_VERSION_2TLS);
 	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, curl_receive_data_callback_func);
 	curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, curl_receive_headers_callback_func);

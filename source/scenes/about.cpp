@@ -31,8 +31,7 @@ namespace About {
 		{"rapidjson", {"by Tencent and Milo Yip under MIT license"}},
 		{"libctru", {"by devkitPro under zlib License"} },
 		{"libcurl", {"by Daniel Stenberg and many contributors", "under the curl license"} },
-		{"libbrotli", {"by the Brotli Authors under the MIT license"} },
-		{"nghttp2", {"by Tatsuhiro Tsujikawa and contributors", "under the MIT license"} },
+		{"zlib", {"by Jean-loup Gailly and Mark Adler", "under the zlib license"} },
 		{"Mbed TLS", {"by the Mbed TLS contributors", "under the Apache License 2.0"} },
 		{"CA certificates", {"Mozilla CA store via curl.se, MPL 2.0"} },
 		{"stb", {"by Sean Barrett under MIT License"} }
