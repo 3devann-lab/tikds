@@ -240,3 +240,25 @@ the paging API works unsigned anywhere.
 | `youtube_parser/`, `decrypter/`, `romfs/yt_decrypter.txt`, history/subscriptions, camera/mic/swkbd (if unused after cleanup) | **Remove.** |
 | `fake_pthread` | Keep core pinning. Fix the link clash with current newlib. |
 | `sslc`/`httpc` init, unused rsf permissions | **Remove.** |
+
+---
+
+## 9. Resulting design (v0.1.0)
+
+| Path | Role |
+|---|---|
+| `source/network/dns_resolver.*` | DNS client: UDP to Google (or a custom server), DoH, or the system resolver. Hand-built queries, strict response checks, TTL cache clamped to 60 s–1 h. Portable and covered by host tests. |
+| `source/network_decoder/network_io.*` | curl wrapper. Resolves every host through the DNS client and passes the address with `CURLOPT_RESOLVE`, so `Host`, SNI and certificate checks keep the real name. Follows redirects itself, verifies certificates against `romfs:/cacert.pem`, sets timeouts, captures `Set-Cookie`, and classifies errors for messages. |
+| `source/network_decoder/network_downloader.*` | Range-request block cache (the ring buffer), with per-stream headers and a block limit used for preloading. |
+| `source/network_decoder/stream_decoder.*` | One muxed MP4: FFmpeg software decoding or MVD on New 3DS. Replaces ThirdTube's livestream-oriented decoder. |
+| `source/providers/feed_provider.hpp` | Provider-neutral `FeedItem`, `VideoVariant`, `DeviceCaps`, `Result`, `FeedProvider`. |
+| `source/providers/tiktok/` | Everything site-specific: page/API parsers and variant choice (`tiktok_parser`), cookie jar/backoff/dedupe (`session`), and the strategy chain (`tiktok_provider`, console only). |
+| `source/scenes/feed.*` | The main screen: navigation, playback threads, preloading, rotated mode, error states. |
+| `source/scenes/setting_menu.*`, `about.*` | Settings (Display, Network, Playback, Update, Advanced) and the About screen. |
+| `source/ui/theme.hpp` | All colors, dark and light palettes. |
+| `tests/` | Host unit tests (DNS, parsers, cookie jar, backoff, dedupe) with sanitized fixtures. CI runs them. |
+
+Not verified on hardware yet: MVD at 576×1024/720×1280 High profile,
+software decoding speed on both models, and certificate verification
+against the live site with Mbed TLS 2.28. All of these fail visibly with an
+on-screen message rather than crashing.

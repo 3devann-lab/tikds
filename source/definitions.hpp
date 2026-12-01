@@ -5,7 +5,7 @@
 #define DEF_SWKBD_MAX_DIC_WORDS 128
 #define DEF_BROWSER_USER_AGENT "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 #define DEF_CA_BUNDLE_PATH "romfs:/cacert.pem"
-#define DEF_CURRENT_APP_VER (std::string)"0.0.1"
+#define DEF_CURRENT_APP_VER (std::string)"0.1.0"
 #define DEF_CURRENT_APP_VER_INT 0
 #define GITHUB_URL std::string("https://github.com/3devann-lab/tikds")
 #define UPSTREAM_GITHUB_URL std::string("https://github.com/windows-server-2003/ThirdTube")

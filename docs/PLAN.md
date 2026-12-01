@@ -5,7 +5,8 @@ See `ARCHITECTURE_NOTES.md` for the findings behind this plan.
 ## Decisions (2026-12-01)
 
 * Feed: built from the logged-out For You page (`/foryou` scrape, shuffle,
-  dedupe, reload for more). No request signing. Details to confirm before step 5.
+  dedupe, reload for more). No request signing. The listing endpoint is
+  tried once per session, and an optional `videos.txt` list fills the gap.
 * Old 3DS stays supported, with a one-time "slow on Old 3DS" notice.
 * Upstream imported as a single snapshot commit.
 
@@ -31,20 +32,20 @@ See `ARCHITECTURE_NOTES.md` for the findings behind this plan.
 2. Rebrand (`ShortTube3DS`, new unique ID and product code), `ui/theme.hpp`,
    `tools/make_assets.py` → icon/banner/wav, trimmed `app.rsf`, the
    pthread link fix, and CI (`build.yml`) building `.3dsx`/`.cia` with
-   pinned makerom/bannertool. CI must be green before going on. *(done, waiting on first CI run)*
+   pinned makerom/bannertool. CI must be green before going on. *(done)*
 3. `source/network/dns_resolver.{hpp,cpp}` (UDP 8.8.8.8/8.8.4.4, DoH
    option, TTL cache) with a host-testable core, wired into curl through
    `CURLOPT_RESOLVE`. Turn on cert verification with a bundled CA file.
-   Host unit tests in CI.
-4. Remove YouTube code, scenes, the decrypter, and history/subscriptions.
+   Host unit tests in CI. *(done)*
+4. Remove YouTube code, scenes, the decrypter, and history/subscriptions. *(done)*
 5. `source/providers/tiktok/`: `FeedProvider` interface, cookie jar, page
    scraper for `__UNIVERSAL_DATA_FOR_REHYDRATION__`, the strategy chain
    (depends on blocker 1), variant selection (H.264 only, smallest first),
    backoff. Fixtures with personal data removed in `tests/fixtures/`, plus
-   host parser tests.
+   host parser tests. *(done)*
 6. Feed scene: swipe, D-pad and Circle Pad navigation, loop on end, preload,
    rotated mode, bottom-screen info, cover-while-loading, gear → Settings
-   and About.
-7. Polish, error screens, README, tag `v0.1.0`.
+   and About. *(done)*
+7. Polish, error screens, README, tag `v0.1.0`. *(done)*
 
 Commits stay small (one concern each) on `claude/gracious-dirac-xuh2zf`.

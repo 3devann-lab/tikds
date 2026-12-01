@@ -50,7 +50,7 @@ ROMFS		:=	romfs
 LIBRARY := library
 GFXBUILD	:=	$(ROMFS)/gfx
 #---------------------------------------------------------------------------------
-APP_VER					:= 1
+APP_VER					:= 16 # 0.1.0 as major<<10 | minor<<4 | micro
 APP_TITLE				:= ShortTube3DS
 APP_DESCRIPTION				:= Short-video feed for 3DS
 APP_AUTHOR				:= ShortTube3DS contributors
