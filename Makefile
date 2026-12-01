@@ -77,7 +77,9 @@ CFLAGS	+=	$(INCLUDE) -DARM11 -D__3DS__ -DCURL_STATICLIB
 CXXFLAGS	:= $(CFLAGS) -fno-exceptions -std=gnu++14
 
 ASFLAGS	:= $(ARCH)
-LDFLAGS	=	-specs=3dsx.specs $(ARCH) -Wl,-Map,$(notdir $*.map)
+# fake_pthread.cpp overrides these for ffmpeg
+PTHREAD_WRAP	:=	pthread_mutex_lock pthread_mutex_trylock pthread_mutex_unlock pthread_mutex_init pthread_mutex_destroy pthread_once pthread_cond_init pthread_cond_wait pthread_cond_signal pthread_cond_broadcast pthread_cond_destroy pthread_create pthread_join pthread_attr_init pthread_attr_destroy pthread_attr_setstacksize
+LDFLAGS	=	-specs=3dsx.specs $(ARCH) -Wl,-Map,$(notdir $*.map) $(foreach s,$(PTHREAD_WRAP),-Wl,--wrap=$(s))
 
 LIBS	:= -lavfilter -lswresample -lavformat -lswscale -lavcodec -lavutil -lcurl -lbrotli -lnghttp2 -lmbedtls -lmbedx509 -lmbedcrypto -lz  -lcitro2d -lcitro3d -lctru -lm
 

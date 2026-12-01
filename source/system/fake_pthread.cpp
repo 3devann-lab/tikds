@@ -31,23 +31,26 @@ void Util_fake_pthread_set_enabled_core(bool enabled_core[4])
 	util_fake_pthread_core_offset = 0;
 }
 
-int	pthread_mutex_lock(pthread_mutex_t *mutex) {
+// linked in via -Wl,--wrap (see Makefile)
+extern "C" {
+
+int	__wrap_pthread_mutex_lock(pthread_mutex_t *mutex) {
 	LightLock_Lock(&mutex->normal);
 	return 0;
 }
-int pthread_mutex_trylock(pthread_mutex_t *mutex) {
+int __wrap_pthread_mutex_trylock(pthread_mutex_t *mutex) {
 	int res = LightLock_TryLock(&mutex->normal);
 	return res ? EBUSY : 0;
 }
-int	pthread_mutex_unlock(pthread_mutex_t *mutex)  {
+int	__wrap_pthread_mutex_unlock(pthread_mutex_t *mutex)  {
 	LightLock_Unlock(&mutex->normal);
 	return 0;
 }
-int	pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr) {
+int	__wrap_pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr) {
 	LightLock_Init(&mutex->normal);
 	return 0;
 }
-int	pthread_mutex_destroy(pthread_mutex_t *mutex) { // LightLock doesn't need any resource releasing
+int	__wrap_pthread_mutex_destroy(pthread_mutex_t *mutex) { // LightLock doesn't need any resource releasing
 	return 0;
 }
 
@@ -55,7 +58,7 @@ int	pthread_mutex_destroy(pthread_mutex_t *mutex) { // LightLock doesn't need an
 #define PTHREAD_ONCE_RUNNING 1
 #define PTHREAD_ONCE_FINISHED 2
 
-int	pthread_once(pthread_once_t *once_control, void (*init_routine)(void)) {
+int	__wrap_pthread_once(pthread_once_t *once_control, void (*init_routine)(void)) {
 	s32 val;
 	s32 next;
 	do {
@@ -73,29 +76,29 @@ int	pthread_once(pthread_once_t *once_control, void (*init_routine)(void)) {
 }
 
 
-int	pthread_cond_init(pthread_cond_t *cond, const pthread_condattr_t* attr) {
+int	__wrap_pthread_cond_init(pthread_cond_t *cond, const pthread_condattr_t* attr) {
 	CondVar_Init((CondVar *) &cond->cond);
 	return 0;
 }
-int	pthread_cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex) {
+int	__wrap_pthread_cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex) {
 	CondVar_Wait((CondVar *) &cond->cond, &mutex->normal);
 	return 0;
 }
 
-int	pthread_cond_signal(pthread_cond_t *cond) {
+int	__wrap_pthread_cond_signal(pthread_cond_t *cond) {
 	CondVar_Signal((CondVar *) &cond->cond);
 	return 0;
 }
-int	pthread_cond_broadcast(pthread_cond_t *cond) {
+int	__wrap_pthread_cond_broadcast(pthread_cond_t *cond) {
 	CondVar_Broadcast((CondVar *) &cond->cond);
 	return 0;
 }
-int	pthread_cond_destroy(pthread_cond_t *cond) {
+int	__wrap_pthread_cond_destroy(pthread_cond_t *cond) {
 	return 0;
 }
 
 
-int	pthread_create(pthread_t *thread, const pthread_attr_t  *attr, void *(*start_routine)(void *), void *arg)
+int	__wrap_pthread_create(pthread_t *thread, const pthread_attr_t  *attr, void *(*start_routine)(void *), void *arg)
 {
 	Thread handle = 0;
 
@@ -115,14 +118,14 @@ int	pthread_create(pthread_t *thread, const pthread_attr_t  *attr, void *(*start
 	else return 0;
 }
 
-int	pthread_join(pthread_t thread, void **__value_ptr) {
+int	__wrap_pthread_join(pthread_t thread, void **__value_ptr) {
 	while (true) {
 		int result = threadJoin((Thread) thread, U64_MAX);
 		if (result == 0) return 0;
 	}
 }
 
-int pthread_attr_init(pthread_attr_t *attr) {
+int __wrap_pthread_attr_init(pthread_attr_t *attr) {
 	if (!attr) return -1;
 
 	attr->stackaddr = NULL;
@@ -132,15 +135,17 @@ int pthread_attr_init(pthread_attr_t *attr) {
 	return 0;
 }
 
-int pthread_attr_destroy(pthread_attr_t *attr) {
+int __wrap_pthread_attr_destroy(pthread_attr_t *attr) {
 	return 0;
 }
 
-int pthread_attr_setstacksize(pthread_attr_t *attr, size_t stacksize) {
+int __wrap_pthread_attr_setstacksize(pthread_attr_t *attr, size_t stacksize) {
 	if (!attr || stacksize < 16384) return -1;
 
 	attr->stacksize = stacksize;
 	return 0;
+}
+
 }
 
 int posix_memalign(void **memptr, size_t alignment, size_t size) {
