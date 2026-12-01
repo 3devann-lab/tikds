@@ -1,4 +1,4 @@
-#include "headers.hpp"
+﻿#include "headers.hpp"
 #include "settings.hpp"
 #include "youtube_parser/parser.hpp"
 #include "scenes/video_player.hpp"
@@ -41,7 +41,7 @@ void load_settings() {
 	if (var_time_to_turn_off_lcd < 10) var_time_to_turn_off_lcd = 150;
 	var_eco_mode = load_int("eco_mode", 1);
 	var_full_screen_mode = load_int("full_screen_mode", 0);
-	var_night_mode = load_int("dark_theme", 0);
+	var_night_mode = load_int("dark_theme", 1);
 	var_flash_mode = load_int("dark_theme_flash", 0);
 	var_community_image_size = std::min(COMMUNITY_IMAGE_SIZE_MAX, std::max(COMMUNITY_IMAGE_SIZE_MIN, load_int("community_image_size", COMMUNITY_IMAGE_SIZE_DEFAULT)));
 	var_autoplay_level = std::min(2, std::max(0, load_int("autoplay_level", 2)));
