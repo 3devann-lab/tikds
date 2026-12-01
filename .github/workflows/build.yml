@@ -1,0 +1,92 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  MAKEROM_URL: https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.4/makerom-v0.18.4-ubuntu_x86_64.zip
+  MAKEROM_SHA256: dd596854718c195c6e3229286be485b122921715555af8ae5cf8e9a465d9f970
+  BANNERTOOL_URL: https://github.com/diasurgical/bannertool/releases/download/1.2.0/bannertool.zip
+  BANNERTOOL_SHA256: 69768596f836acb3e3aeaa66e47c6ba560dde813c6dfcd33c8afc25fe29b7524
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: devkitpro/devkitarm:20260610@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Cache makerom and bannertool
+        id: tools-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci-tools
+          key: ci-tools-${{ env.MAKEROM_SHA256 }}-${{ env.BANNERTOOL_SHA256 }}
+
+      - name: Download makerom and bannertool
+        if: steps.tools-cache.outputs.cache-hit != 'true'
+        run: |
+          set -eu
+          mkdir -p .ci-tools/dl
+          cd .ci-tools
+          curl -fsSL -o dl/makerom.zip "$MAKEROM_URL"
+          curl -fsSL -o dl/bannertool.zip "$BANNERTOOL_URL"
+          echo "$MAKEROM_SHA256  dl/makerom.zip" | sha256sum -c -
+          echo "$BANNERTOOL_SHA256  dl/bannertool.zip" | sha256sum -c -
+          unzip -o -j dl/makerom.zip makerom -d .
+          unzip -o -j dl/bannertool.zip linux-x86_64/bannertool -d .
+          rm -rf dl
+          chmod +x makerom bannertool
+
+      - name: Verify tools
+        run: |
+          echo "$GITHUB_WORKSPACE/.ci-tools" >> "$GITHUB_PATH"
+          .ci-tools/makerom -help 2>&1 | head -n 1 | grep -q "CTR MAKEROM"
+          .ci-tools/bannertool 2>&1 | head -n 1 | grep -q "bannertool"
+
+      # third-party libraries are committed prebuilt under library/
+      - name: Build
+        run: make
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ShortTube3DS
+          path: |
+            ShortTube3DS.3dsx
+            ShortTube3DS.cia
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ShortTube3DS
+
+      - name: Make QR code for FBI remote install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qrencode
+          qrencode -s 8 -m 2 -o ShortTube3DS-cia-qr.png \
+            "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/ShortTube3DS.cia"
+
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          generate_release_notes: true
+          files: |
+            ShortTube3DS.cia
+            ShortTube3DS.3dsx
+            ShortTube3DS-cia-qr.png
